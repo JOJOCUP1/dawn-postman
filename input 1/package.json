@@ -1,0 +1,9 @@
+{
+  "name": "dawn-reservation-api-starter",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Synthetic starter prepared with AI assistance for a Postman collection repair task",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.mjs", "test": "node --test api.test.mjs" }
+}

@@ -1,0 +1,297 @@
+{
+  "info": {
+    "_postman_id": "7796638f-cff8-4c64-81db-68ab99e3ac0f",
+    "name": "Dawn reservation regression unfinished input",
+    "description": "Synthetic starter prepared with AI assistance for this task. Repair the incomplete Postman collection against the fixed local API. See API-CONTRACT.md. This input is a starting exercise.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "run_key",
+      "value": "fixed-run-key",
+      "type": "string"
+    },
+    {
+      "key": "reservation_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Obtain local demo session",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"run_key\", \"fixed-run-key\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Session created\", () => pm.response.to.have.status(200));",
+              "const session = pm.response.json();",
+              "if (session.token) pm.collectionVariables.set(\"token\", session.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"user\": \"demo-engineer\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{base_url}}/session",
+        "description": "Capture a fresh token. Inspect variable precedence if subsequent authenticated requests return 401. Decide which values belong to configuration and which belong to this run."
+      }
+    },
+    {
+      "name": "02 Inspect stock before reservation",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP response is successful\", () => { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "// TODO: capture and validate the stock baseline used by later checks."
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/inventory/WIDGET-01",
+        "description": "The initial fixture has 10 available units; the regression should reason from a validated baseline."
+      }
+    },
+    {
+      "name": "03 Create a reservation for two units",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP response is successful\", () => { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "const data = pm.response.json();",
+              "if (data.reservation) pm.collectionVariables.set(\"reservation_id\", data.reservation.id);",
+              "// TODO: distinguish a newly created reservation from an old idempotent replay."
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "{{run_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"WIDGET-01\",\n  \"quantity\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{base_url}}/reservations",
+        "description": "Correlate the actual reservation ID and validate the contract. A generic successful response is not sufficient."
+      }
+    },
+    {
+      "name": "04 Retry the reservation",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"run_key\", \"fixed-retry-key\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP response is successful\", () => { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "// TODO: verify this is the same reservation and consumes no extra stock."
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "{{run_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"WIDGET-01\",\n  \"quantity\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{base_url}}/reservations",
+        "description": "Represents a client retry after a lost response. Decide which request identity must remain stable."
+      }
+    },
+    {
+      "name": "05 Inspect stock after retry",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP response is successful\", () => { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "// TODO: assert the stock delta after the creation and retry."
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/inventory/WIDGET-01",
+        "description": ""
+      }
+    },
+    {
+      "name": "06 Reuse key with changed quantity",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Request conflicts\", () => pm.response.to.have.status(409));",
+              "// TODO: identify the specific conflict reason and prove there is no inventory mutation."
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Idempotency-Key",
+            "value": "{{run_key}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"WIDGET-01\",\n  \"quantity\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{base_url}}/reservations",
+        "description": "A 409 can have different causes. Make the assertion prove the intended invariant."
+      }
+    },
+    {
+      "name": "07 Release the reservation",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP response is successful\", () => { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "// TODO: use the correlated resource and validate its released state."
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{base_url}}/reservations/reservation-123",
+        "description": "This cleanup target is a leftover placeholder. Cleanup must act on the resource created by this run."
+      }
+    },
+    {
+      "name": "08 Inspect stock after cleanup",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP response is successful\", () => { pm.expect(pm.response.code).to.be.within(200, 299); });",
+              "// TODO: prove stock restoration, then consider how to test repeated release and an independent second run."
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{base_url}}/inventory/WIDGET-01",
+        "description": ""
+      }
+    }
+  ]
+}
